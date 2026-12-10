@@ -4,43 +4,224 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Books & Banter</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-body {
-  background: #210b15;
-  color: #e8c99a;
-  font-family: Georgia, serif;
-  text-align: center;
-  margin: 0;
-  padding: 40px 20px;
+* {
+  box-sizing: border-box;
 }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #4b1935, #180b19);
+  color: #f3dfbd;
+  font-family: Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+.stars {
+  font-size: 30px;
+  color: #d9b77c;
+}
+
 h1 {
   font-size: 42px;
+  margin: 15px 0 5px;
   font-weight: normal;
 }
-p {
-  color: #e6d5ca;
+
+.subtitle {
+  font-style: italic;
+  margin-bottom: 35px;
 }
+
 .card {
-  background: #391523;
-  border: 1px solid #b99460;
-  border-radius: 16px;
-  padding: 25px;
-  max-width: 400px;
-  margin: 30px auto;
+  background: #ffffff09;
+  border: 1px solid #c9a66b;
+  border-radius: 18px;
+  padding: 30px;
+  box-shadow: 0 15px 40px #00000040;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  margin: 8px 0;
+  background: #210f20;
+  border: 1px solid #87654e;
+  border-radius: 8px;
+  color: #f3dfbd;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 15px;
+  background: #d9b77c;
+  color: #301326;
+  border: none;
+  border-radius: 8px;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #f3dfbd;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.footer {
+  font-size: 13px;
+  margin-top: 30px;
+  opacity: 0.7;
+}
+
+#message {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
 }
 </style>
 </head>
+
 <body>
 
-<div>✦ ☾ ✦</div>
-<h1>Books & Banter</h1>
-<p><i>Our cozy little escape.</i></p>
+<div class="container">
 
-<div class="card">
-  <h2>Welcome, book lovers!</h2>
-  <p>Good books. Great company.
-  Endless banter.</p>
+  <div class="stars">✦ ☾ ✦</div>
+
+  <h1>Books & Banter</h1>
+  <p class="subtitle">Our cozy little escape.</p>
+
+  <div class="card" id="loginCard">
+    <h2>Welcome back</h2>
+    <p>Your next chapter awaits.</p>
+
+    <form id="loginForm">
+      <input
+        type="email"
+        id="email"
+        placeholder="Email address"
+        aria-label="Email address"
+        autocomplete="email"
+        required
+      >
+
+      <input
+        type="password"
+        id="password"
+        placeholder="Password"
+        aria-label="Password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button id="loginButton" type="submit">
+        Enter the Club
+      </button>
+    </form>
+
+    <p id="message" role="status"></p>
+  </div>
+
+  <div class="card" id="welcomeCard" hidden>
+    <h2>Welcome, book lover!</h2>
+    <p>You have entered Books & Banter.</p>
+    <p>Let the next chapter begin.</p>
+
+    <button id="logoutButton">Sign Out</button>
+    <p id="logoutMessage" role="status"></p>
+  </div>
+
+  <p class="footer">
+    Good books. Great company. Endless banter.
+  </p>
+
 </div>
+
+<script>
+const client = window.supabase.createClient(
+  'https://cchdwdxuwuycydxtezjp.supabase.co',
+  'sb_publishable_PKZe7iL4MfDnEjyzvVc47g_SLVg8SPz'
+);
+
+function showSession(session) {
+  document.getElementById('loginCard').hidden = !!session;
+  document.getElementById('welcomeCard').hidden = !session;
+}
+
+document.getElementById('loginForm')
+  .addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const message = document.getElementById('message');
+    const button = document.getElementById('loginButton');
+
+    button.disabled = true;
+    message.textContent = 'Opening your next chapter...';
+
+    try {
+      const { data, error } = await client.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+      if (error) throw error;
+
+      document.getElementById('password').value = '';
+      message.textContent = '';
+      showSession(data.session);
+
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+});
+
+document.getElementById('logoutButton')
+  .addEventListener('click', async function() {
+    const { error } = await client.auth.signOut();
+
+    if (error) {
+      document.getElementById('logoutMessage').textContent =
+        error.message;
+    } else {
+      showSession(null);
+    }
+});
+
+client.auth.getSession().then(({ data }) => {
+  showSession(data.session);
+});
+
+client.auth.onAuthStateChange((event, session) => {
+  showSession(session);
+});
+</script>
 
 </body>
 </html>
